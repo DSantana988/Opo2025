@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visualizador de Temario - Academia FFIM 2026</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #1e3a8a;
+            --secondary-color: #3b82f6;
+            --accent-color: #fbbf24;
+            --bg-light: #f8fafc;
+            --bg-dark: #0f172a;
+            --text-dark: #1e293b;
+            --text-light: #64748b;
+            --border-color: #e2e8f0;
+            --success-color: #10b981;
+            --shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.15);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            min-height: 90vh;
+        }
+
+        /* HEADER */
+        .header {
+            grid-column: 1 / -1;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            color: white;
+            padding: 30px 40px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            background: var(--bg-light);
+            padding: 30px 20px;
+            overflow-y: auto;
+            border-right: 2px solid var(--border-color);
+        }
+
+        .sidebar h2 {
+            color: var(--primary-color);
+            font-size: 1.4rem;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid var(--accent-color);
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            font-size: 0.95rem;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+        }
+
+        .search-box:focus {
+            outline: none;
+            border-color: var(--secondary-color);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .tema-item {
+            background: white;
+            padding: 15px;
+            margin-bottom: 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border-left: 4px solid transparent;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .tema-item:hover {
+            transform: translateX(5px);
+            border-left-color: var(--secondary-color);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .tema-item.active {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            color: white;
+            border-left-color: var(--accent-color);
+            transform: translateX(5px);
+        }
+
+        .tema-number {
+            font-weight: 700;
+            font-size: 1.1rem;
+            margin-bottom: 5px;
+        }
+
+        .tema-title {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        /* CONTENT */
+        .content {
+            padding: 40px;
+            overflow-y: auto;
+            background: white;
+        }
+
+        .content-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 3px solid var(--border-color);
+        }
+
+        .content-title {
+            color: var(--primary-color);
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--secondary-color) 0%, var(--primary-color) 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, var(--accent-color) 0%, #f59e0b 100%);
+            color: var(--text-dark);
+        }
+
+        .btn-warning:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(251, 191, 36, 0.3);
+        }
+
+        .content-body {
+            color: var(--text-dark);
+            font-size: 1.05rem;
+            line-height: 1.8;
+        }
+
+        .content-body h2 {
+            color: var(--primary-color);
+            font-size: 1.8rem;
+            margin: 30px 0 15px 0;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--accent-color);
+        }
+
+        .content-body h3 {
+            color: var(--secondary-color);
+            font-size: 1.4rem;
+            margin: 25px 0 12px 0;
+        }
+
+        .content-body h4 {
+            color: var(--text-dark);
+            font-size: 1.2rem;
+            margin: 20px 0 10px 0;
+        }
+
+        .content-body p {
+            margin-bottom: 15px;
+            text-align: justify;
+        }
+
+        .content-body ul, .content-body ol {
+            margin: 15px 0 15px 30px;
+        }
+
+        .content-body li {
+            margin-bottom: 10px;
+        }
+
+        .article-item {
+            background: var(--bg-light);
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 10px;
+            border-left: 4px solid var(--secondary-color);
+        }
+
+        .article-number {
+            color: var(--primary-color);
+            font-weight: 700;
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--border-color);
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--secondary-color) 0%, var(--success-color) 100%);
+            transition: width 0.5s ease;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, var(--bg-light) 0%, white 100%);
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            border: 2px solid var(--border-color);
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--secondary-color);
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: var(--text-light);
+            margin-top: 5px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: var(--text-light);
+        }
+
+        .spinner {
+            border: 4px solid var(--border-color);
+            border-top: 4px solid var(--secondary-color);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .highlight {
+            background: rgba(251, 191, 36, 0.2);
+            padding: 2px 4px;
+            border-radius: 3px;
+        }
+
+        .export-notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--success-color);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+            display: none;
+            animation: slideIn 0.3s ease;
+        }
+
+        .export-notification.show {
+            display: block;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                border-right: none;
+                border-bottom: 2px solid var(--border-color);
+            }
+
+            .stats {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .navigation-buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 40px;
+            padding-top: 30px;
+            border-top: 2px solid var(--border-color);
+        }
+
+        .bookmark-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: transparent;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .bookmark-btn:hover {
+            transform: scale(1.2);
+        }
+
+        .bookmarked {
+            color: var(--accent-color);
+        }
+
+        .tools-panel {
+            background: var(--bg-light);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .font-size-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .font-size-control label {
+            font-weight: 600;
+            color: var(--text-dark);
+        }
+
+        .font-size-control button {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            border: 2px solid var(--secondary-color);
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .font-size-control button:hover {
+            background: var(--secondary-color);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📚 Visualizador de Temario - Academia FFIM</h1>
+            <p>Preparación Oposiciones 2026 - Constitución Española</p>
+        </div>
+
+        <aside class="sidebar">
+            <h2>📑 Índice de Temas</h2>
+            <input type="text" class="search-box" id="searchBox" placeholder="🔍 Buscar tema...">
+            
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-number" id="totalTemas">0</div>
+                    <div class="stat-label">Temas</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="temasVistos">0</div>
+                    <div class="stat-label">Vistos</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="porcentaje">0%</div>
+                    <div class="stat-label">Progreso</div>
+                </div>
+            </div>
+
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+            </div>
+
+            <div id="temasList"></div>
+        </aside>
+
+        <main class="content">
+            <div class="tools-panel">
+                <div class="font-size-control">
+                    <label>📏 Tamaño de letra:</label>
+                    <button id="decreaseFont" title="Disminuir">−</button>
+                    <span id="fontSizeDisplay">100%</span>
+                    <button id="increaseFont" title="Aumentar">+</button>
+                    <button class="btn btn-warning" id="resetFont" style="margin-left: 10px; padding: 5px 15px;">Restablecer</button>
+                </div>
+            </div>
+
+            <div class="content-header">
+                <h1 class="content-title" id="contentTitle">Bienvenido al Visualizador</h1>
+                <div class="actions">
+                    <button class="btn btn-success" id="exportPdfBtn" style="display: none;">
+                        📄 Exportar a PDF
+                    </button>
+                    <button class="btn btn-primary" id="exportAllBtn">
+                        📦 Exportar Todo
+                    </button>
+                    <button class="btn btn-warning" id="markAsReadBtn" style="display: none;">
+                        ✓ Marcar como visto
+                    </button>
+                </div>
+            </div>
+
+            <div class="content-body" id="contentBody">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Selecciona un tema del menú lateral para comenzar tu estudio</p>
+                </div>
+            </div>
+
+            <div class="navigation-buttons" id="navigationButtons" style="display: none;">
+                <button class="btn btn-primary" id="prevBtn">← Tema Anterior</button>
+                <button class="btn btn-primary" id="nextBtn">Tema Siguiente →</button>
+            </div>
+        </main>
+    </div>
+
+    <div class="export-notification" id="exportNotification">
+        ✓ PDF exportado correctamente
+    </div>
+
+    <script>
+        // Base de datos de temas con contenido estructurado
+        const temasData = {
+            "tema1": {
+                title: "Título Preliminar de la Constitución",
+                content: `
+                    <h2>Título Preliminar</h2>
+                    <p>El Título Preliminar de la Constitución Española establece los principios fundamentales del ordenamiento constitucional español.</p>
+                    
+                    <h3>Artículo 1 - Estado Social y Democrático de Derecho</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 1</div>
+                        <p>1. España se constituye en un Estado social y democrático de Derecho, que propugna como valores superiores de su ordenamiento jurídico la libertad, la justicia, la igualdad y el pluralismo político.</p>
+                        <p>2. La soberanía nacional reside en el pueblo español, del que emanan los poderes del Estado.</p>
+                        <p>3. La forma política del Estado español es la Monarquía parlamentaria.</p>
+                    </div>
+
+                    <h3>Artículo 2 - Unidad e Indivisibilidad</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 2</div>
+                        <p>La Constitución se fundamenta en la indisoluble unidad de la Nación española, patria común e indivisible de todos los españoles, y reconoce y garantiza el derecho a la autonomía de las nacionalidades y regiones que la integran y la solidaridad entre todas ellas.</p>
+                    </div>
+
+                    <h3>Artículo 3 - Lenguas</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 3</div>
+                        <p>1. El castellano es la lengua española oficial del Estado. Todos los españoles tienen el deber de conocerla y el derecho a usarla.</p>
+                        <p>2. Las demás lenguas españolas serán también oficiales en las respectivas Comunidades Autónomas de acuerdo con sus Estatutos.</p>
+                        <p>3. La riqueza de las distintas modalidades lingüísticas de España es un patrimonio cultural que será objeto de especial respeto y protección.</p>
+                    </div>
+                `
+            },
+            "tema2": {
+                title: "De los Derechos y Deberes Fundamentales",
+                content: `
+                    <h2>Título I - De los Derechos y Deberes Fundamentales</h2>
+                    
+                    <h3>Capítulo I - De los españoles y los extranjeros</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 10</div>
+                        <p>1. La dignidad de la persona, los derechos inviolables que le son inherentes, el libre desarrollo de la personalidad, el respeto a la ley y a los derechos de los demás son fundamento del orden político y de la paz social.</p>
+                        <p>2. Las normas relativas a los derechos fundamentales y a las libertades que la Constitución reconoce se interpretarán de conformidad con la Declaración Universal de Derechos Humanos y los tratados y acuerdos internacionales sobre las mismas materias ratificados por España.</p>
+                    </div>
+
+                    <div class="article-item">
+                        <div class="article-number">Artículo 11</div>
+                        <p>1. La nacionalidad española se adquiere, se conserva y se pierde de acuerdo con lo establecido por la ley.</p>
+                        <p>2. Ningún español de origen podrá ser privado de su nacionalidad.</p>
+                        <p>3. El Estado podrá concertar tratados de doble nacionalidad con los países iberoamericanos o con aquellos que hayan tenido o tengan una particular vinculación con España. En estos mismos países, aun cuando no reconozcan a sus ciudadanos un derecho recíproco, podrán naturalizarse los españoles sin perder su nacionalidad de origen.</p>
+                    </div>
+
+                    <h3>Capítulo II - Derechos y libertades</h3>
+                    <p><strong>Sección 1.ª - De los derechos fundamentales y de las libertades públicas</strong></p>
+                    
+                    <div class="article-item">
+                        <div class="article-number">Artículo 15 - Derecho a la vida</div>
+                        <p>Todos tienen derecho a la vida y a la integridad física y moral, sin que, en ningún caso, puedan ser sometidos a tortura ni a penas o tratos inhumanos o degradantes. Queda abolida la pena de muerte, salvo lo que puedan disponer las leyes penales militares para tiempos de guerra.</p>
+                    </div>
+
+                    <div class="article-item">
+                        <div class="article-number">Artículo 16 - Libertad ideológica y religiosa</div>
+                        <p>1. Se garantiza la libertad ideológica, religiosa y de culto de los individuos y las comunidades sin más limitación, en sus manifestaciones, que la necesaria para el mantenimiento del orden público protegido por la ley.</p>
+                        <p>2. Nadie podrá ser obligado a declarar sobre su ideología, religión o creencias.</p>
+                        <p>3. Ninguna confesión tendrá carácter estatal. Los poderes públicos tendrán en cuenta las creencias religiosas de la sociedad española y mantendrán las consiguientes relaciones de cooperación con la Iglesia Católica y las demás confesiones.</p>
+                    </div>
+                `
+            },
+            "tema3": {
+                title: "De la Corona",
+                content: `
+                    <h2>Título II - De la Corona</h2>
+                    
+                    <div class="article-item">
+                        <div class="article-number">Artículo 56 - El Rey</div>
+                        <p>1. El Rey es el Jefe del Estado, símbolo de su unidad y permanencia, arbitra y modera el funcionamiento regular de las instituciones, asume la más alta representación del Estado español en las relaciones internacionales, especialmente con las naciones de su comunidad histórica, y ejerce las funciones que le atribuyen expresamente la Constitución y las leyes.</p>
+                        <p>2. Su título es el de Rey de España y podrá utilizar los demás que correspondan a la Corona.</p>
+                        <p>3. La persona del Rey es inviolable y no está sujeta a responsabilidad. Sus actos estarán siempre refrendados en la forma establecida en el artículo 64, careciendo de validez sin dicho refrendo, salvo lo dispuesto en el artículo 65, 2.</p>
+                    </div>
+
+                    <div class="article-item">
+                        <div class="article-number">Artículo 57 - Sucesión a la Corona</div>
+                        <p>1. La Corona de España es hereditaria en los sucesores de S. M. Don Juan Carlos I de Borbón, legítimo heredero de la dinastía histórica. La sucesión en el trono seguirá el orden regular de primogenitura y representación, siendo preferida siempre la línea anterior a las posteriores; en la misma línea, el grado más próximo al más remoto; en el mismo grado, el varón a la mujer, y en el mismo sexo, la persona de más edad a la de menos.</p>
+                    </div>
+
+                    <h3>Funciones del Rey</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 62</div>
+                        <p>Corresponde al Rey:</p>
+                        <ul>
+                            <li>a) Sancionar y promulgar las leyes.</li>
+                            <li>b) Convocar y disolver las Cortes Generales y convocar elecciones en los términos previstos en la Constitución.</li>
+                            <li>c) Convocar a referéndum en los casos previstos en la Constitución.</li>
+                            <li>d) Proponer el candidato a Presidente del Gobierno y, en su caso, nombrarlo, así como poner fin a sus funciones en los términos previstos en la Constitución.</li>
+                            <li>e) Nombrar y separar a los miembros del Gobierno, a propuesta de su Presidente.</li>
+                            <li>f) Expedir los decretos acordados en el Consejo de Ministros, conferir los empleos civiles y militares y conceder honores y distinciones con arreglo a las leyes.</li>
+                            <li>g) Ser informado de los asuntos de Estado y presidir, a estos efectos, las sesiones del Consejo de Ministros, cuando lo estime oportuno, a petición del Presidente del Gobierno.</li>
+                            <li>h) El mando supremo de las Fuerzas Armadas.</li>
+                            <li>i) Ejercer el derecho de gracia con arreglo a la ley, que no podrá autorizar indultos generales.</li>
+                            <li>j) El Alto Patronazgo de las Reales Academias.</li>
+                        </ul>
+                    </div>
+                `
+            },
+            "tema4": {
+                title: "De las Cortes Generales - Las Cámaras",
+                content: `
+                    <h2>Título III - De las Cortes Generales</h2>
+                    <h3>Capítulo Primero - De las Cámaras</h3>
+                    
+                    <div class="article-item">
+                        <div class="article-number">Artículo 66 - Representación del pueblo español</div>
+                        <p>1. Las Cortes Generales representan al pueblo español y están formadas por el Congreso de los Diputados y el Senado.</p>
+                        <p>2. Las Cortes Generales ejercen la potestad legislativa del Estado, aprueban sus Presupuestos, controlan la acción del Gobierno y tienen las demás competencias que les atribuya la Constitución.</p>
+                        <p>3. Las Cortes Generales son inviolables.</p>
+                    </div>
+
+                    <div class="article-item">
+                        <div class="article-number">Artículo 67 - El mandato parlamentario</div>
+                        <p>1. Nadie podrá ser miembro de las dos Cámaras simultáneamente, ni acumular el acta de una Asamblea de Comunidad Autónoma con la de Diputado al Congreso.</p>
+                        <p>2. Los miembros de las Cortes Generales no estarán ligados por mandato imperativo.</p>
+                        <p>3. Las reuniones de Parlamentarios que se celebren sin convocatoria reglamentaria no vincularán a las Cámaras, y no podrán ejercer sus funciones ni ostentar sus privilegios.</p>
+                    </div>
+
+                    <h3>El Congreso de los Diputados</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 68</div>
+                        <p>1. El Congreso se compone de un mínimo de 300 y un máximo de 400 Diputados, elegidos por sufragio universal, libre, igual, directo y secreto, en los términos que establezca la ley.</p>
+                        <p>2. La circunscripción electoral es la provincia. Las poblaciones de Ceuta y Melilla estarán representadas cada una de ellas por un Diputado.</p>
+                        <p>3. La elección se verificará en cada circunscripción atendiendo a criterios de representación proporcional.</p>
+                        <p>4. El Congreso es elegido por cuatro años. El mandato de los Diputados termina cuatro años después de su elección o el día de la disolución de la Cámara.</p>
+                        <p>5. Son electores y elegibles todos los españoles que estén en pleno uso de sus derechos políticos.</p>
+                    </div>
+
+                    <h3>El Senado</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 69 - Cámara de representación territorial</div>
+                        <p>1. El Senado es la Cámara de representación territorial.</p>
+                        <p>2. En cada provincia se elegirán cuatro Senadores por sufragio universal, libre, igual, directo y secreto por los votantes de cada una de ellas, en los términos que señale una ley orgánica.</p>
+                        <p>4. Las poblaciones de Ceuta y Melilla elegirán cada una de ellas dos Senadores.</p>
+                        <p>5. Las Comunidades Autónomas designarán además un Senador y otro más por cada millón de habitantes de su respectivo territorio.</p>
+                    </div>
+
+                    <div class="article-item">
+                        <div class="article-number">Artículo 71 - Inviolabilidad e inmunidad</div>
+                        <p>1. Los Diputados y Senadores gozarán de inviolabilidad por las opiniones manifestadas en el ejercicio de sus funciones.</p>
+                        <p>2. Durante el período de su mandato los Diputados y Senadores gozarán asimismo de inmunidad y sólo podrán ser detenidos en caso de flagrante delito.</p>
+                        <p>3. En las causas contra Diputados y Senadores será competente la Sala de lo Penal del Tribunal Supremo.</p>
+                    </div>
+                `
+            },
+            "tema5": {
+                title: "Elaboración de las Leyes",
+                content: `
+                    <h2>Capítulo Segundo - De la elaboración de las leyes</h2>
+                    
+                    <h3>Leyes Orgánicas</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 81</div>
+                        <p>1. Son leyes orgánicas las relativas al desarrollo de los derechos fundamentales y de las libertades públicas, las que aprueben los Estatutos de Autonomía y el régimen electoral general y las demás previstas en la Constitución.</p>
+                        <p>2. La aprobación, modificación o derogación de las leyes orgánicas exigirá mayoría absoluta del Congreso, en una votación final sobre el conjunto del proyecto.</p>
+                    </div>
+
+                    <h3>Delegación Legislativa</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 82</div>
+                        <p>1. Las Cortes Generales podrán delegar en el Gobierno la potestad de dictar normas con rango de ley sobre materias determinadas no incluidas en el artículo anterior.</p>
+                        <p>2. La delegación legislativa deberá otorgarse mediante una ley de bases cuando su objeto sea la formación de textos articulados o por una ley ordinaria cuando se trate de refundir varios textos legales en uno solo.</p>
+                        <p>3. La delegación legislativa habrá de otorgarse al Gobierno de forma expresa para materia concreta y con fijación del plazo para su ejercicio.</p>
+                    </div>
+
+                    <h3>Decretos Legislativos</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 85</div>
+                        <p>Las disposiciones del Gobierno que contengan legislación delegada recibirán el título de Decretos Legislativos.</p>
+                    </div>
+
+                    <h3>Decretos-Leyes</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 86</div>
+                        <p>1. En caso de extraordinaria y urgente necesidad, el Gobierno podrá dictar disposiciones legislativas provisionales que tomarán la forma de Decretos-leyes y que no podrán afectar al ordenamiento de las instituciones básicas del Estado, a los derechos, deberes y libertades de los ciudadanos regulados en el Título I, al régimen de las Comunidades Autónomas ni al Derecho electoral general.</p>
+                        <p>2. Los Decretos-leyes deberán ser inmediatamente sometidos a debate y votación de totalidad al Congreso de los Diputados, convocado al efecto si no estuviere reunido, en el plazo de los treinta días siguientes a su promulgación.</p>
+                    </div>
+
+                    <h3>Iniciativa Legislativa</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 87</div>
+                        <p>1. La iniciativa legislativa corresponde al Gobierno, al Congreso y al Senado, de acuerdo con la Constitución y los Reglamentos de las Cámaras.</p>
+                        <p>2. Las Asambleas de las Comunidades Autónomas podrán solicitar del Gobierno la adopción de un proyecto de ley o remitir a la Mesa del Congreso una proposición de ley.</p>
+                        <p>3. Una ley orgánica regulará las formas de ejercicio y requisitos de la iniciativa popular para la presentación de proposiciones de ley. En todo caso se exigirán no menos de 500.000 firmas acreditadas.</p>
+                    </div>
+
+                    <div class="article-item">
+                        <div class="article-number">Artículo 91 - Sanción y promulgación</div>
+                        <p>El Rey sancionará en el plazo de quince días las leyes aprobadas por las Cortes Generales, y las promulgará y ordenará su inmediata publicación.</p>
+                    </div>
+
+                    <h3>Referéndum</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 92</div>
+                        <p>1. Las decisiones políticas de especial trascendencia podrán ser sometidas a referéndum consultivo de todos los ciudadanos.</p>
+                        <p>2. El referéndum será convocado por el Rey, mediante propuesta del Presidente del Gobierno, previamente autorizada por el Congreso de los Diputados.</p>
+                    </div>
+                `
+            },
+            "tema6": {
+                title: "Del Gobierno y de la Administración",
+                content: `
+                    <h2>Título IV - Del Gobierno y de la Administración</h2>
+                    
+                    <div class="article-item">
+                        <div class="article-number">Artículo 97 - Funciones del Gobierno</div>
+                        <p>El Gobierno dirige la política interior y exterior, la Administración civil y militar y la defensa del Estado. Ejerce la función ejecutiva y la potestad reglamentaria de acuerdo con la Constitución y las leyes.</p>
+                    </div>
+
+                    <h3>Composición del Gobierno</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 98</div>
+                        <p>1. El Gobierno se compone del Presidente, de los Vicepresidentes en su caso, de los Ministros y de los demás miembros que establezca la ley.</p>
+                        <p>2. El Presidente dirige la acción del Gobierno y coordina las funciones de los demás miembros del mismo, sin perjuicio de la competencia y responsabilidad directa de éstos en su gestión.</p>
+                        <p>3. Los miembros del Gobierno no podrán ejercer otras funciones representativas que las propias del mandato parlamentario, ni cualquier otra función pública que no derive de su cargo, ni actividad profesional o mercantil alguna.</p>
+                    </div>
+
+                    <h3>Nombramiento del Presidente</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 99 - Investidura</div>
+                        <p>1. Después de cada renovación del Congreso de los Diputados, y en los demás supuestos constitucionales en que así proceda, el Rey, previa consulta con los representantes designados por los Grupos políticos con representación parlamentaria, y a través del Presidente del Congreso, propondrá un candidato a la Presidencia del Gobierno.</p>
+                        <p>2. El candidato propuesto expondrá ante el Congreso de los Diputados el programa político del Gobierno que pretenda formar y solicitará la confianza de la Cámara.</p>
+                        <p>3. Si el Congreso de los Diputados, por el voto de la mayoría absoluta de sus miembros, otorgare su confianza a dicho candidato, el Rey le nombrará Presidente.</p>
+                    </div>
+
+                    <div class="article-item">
+                        <div class="article-number">Artículo 100</div>
+                        <p>Los demás miembros del Gobierno serán nombrados y separados por el Rey, a propuesta de su Presidente.</p>
+                    </div>
+
+                    <h3>Cese del Gobierno</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 101</div>
+                        <p>1. El Gobierno cesa tras la celebración de elecciones generales, en los casos de pérdida de la confianza parlamentaria previstos en la Constitución, o por dimisión o fallecimiento de su Presidente.</p>
+                        <p>2. El Gobierno cesante continuará en funciones hasta la toma de posesión del nuevo Gobierno.</p>
+                    </div>
+
+                    <h3>La Administración Pública</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 103</div>
+                        <p>1. La Administración Pública sirve con objetividad los intereses generales y actúa de acuerdo con los principios de eficacia, jerarquía, descentralización, desconcentración y coordinación, con sometimiento pleno a la ley y al Derecho.</p>
+                        <p>3. La ley regulará el estatuto de los funcionarios públicos, el acceso a la función pública de acuerdo con los principios de mérito y capacidad.</p>
+                    </div>
+
+                    <h3>Fuerzas y Cuerpos de Seguridad</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 104</div>
+                        <p>1. Las Fuerzas y Cuerpos de seguridad, bajo la dependencia del Gobierno, tendrán como misión proteger el libre ejercicio de los derechos y libertades y garantizar la seguridad ciudadana.</p>
+                        <p>2. Una ley orgánica determinará las funciones, principios básicos de actuación y estatutos de las Fuerzas y Cuerpos de seguridad.</p>
+                    </div>
+                `
+            },
+            "tema7": {
+                title: "Relaciones Gobierno-Cortes",
+                content: `
+                    <h2>Título V - De las relaciones entre el Gobierno y las Cortes Generales</h2>
+                    
+                    <div class="article-item">
+                        <div class="article-number">Artículo 108</div>
+                        <p>El Gobierno responde solidariamente en su gestión política ante el Congreso de los Diputados.</p>
+                    </div>
+
+                    <h3>Información y Control</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 109</div>
+                        <p>Las Cámaras y sus Comisiones podrán recabar, a través de los Presidentes de aquéllas, la información y ayuda que precisen del Gobierno y de sus Departamentos.</p>
+                    </div>
+
+                    <div class="article-item">
+                        <div class="article-number">Artículo 111 - Interpelaciones y preguntas</div>
+                        <p>1. El Gobierno y cada uno de sus miembros están sometidos a las interpelaciones y preguntas que se le formulen en las Cámaras. Para esta clase de debate los Reglamentos establecerán un tiempo mínimo semanal.</p>
+                        <p>2. Toda interpelación podrá dar lugar a una moción en la que la Cámara manifieste su posición.</p>
+                    </div>
+
+                    <h3>La Cuestión de Confianza</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 112</div>
+                        <p>El Presidente del Gobierno, previa deliberación del Consejo de Ministros, puede plantear ante el Congreso de los Diputados la cuestión de confianza sobre su programa o sobre una declaración de política general. La confianza se entenderá otorgada cuando vote a favor de la misma la mayoría simple de los Diputados.</p>
+                    </div>
+
+                    <h3>La Moción de Censura</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 113</div>
+                        <p>1. El Congreso de los Diputados puede exigir la responsabilidad política del Gobierno mediante la adopción por mayoría absoluta de la moción de censura.</p>
+                        <p>2. La moción de censura deberá ser propuesta al menos por la décima parte de los Diputados, y habrá de incluir un candidato a la Presidencia del Gobierno.</p>
+                        <p>3. La moción de censura no podrá ser votada hasta que transcurran cinco días desde su presentación.</p>
+                        <p>4. Si la moción de censura no fuere aprobada por el Congreso, sus signatarios no podrán presentar otra durante el mismo período de sesiones.</p>
+                    </div>
+
+                    <div class="article-item">
+                        <div class="article-number">Artículo 114 - Dimisión del Gobierno</div>
+                        <p>1. Si el Congreso niega su confianza al Gobierno, éste presentará su dimisión al Rey.</p>
+                        <p>2. Si el Congreso adopta una moción de censura, el Gobierno presentará su dimisión al Rey y el candidato incluido en aquélla se entenderá investido de la confianza de la Cámara.</p>
+                    </div>
+
+                    <h3>Disolución de las Cámaras</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 115</div>
+                        <p>1. El Presidente del Gobierno, previa deliberación del Consejo de Ministros, y bajo su exclusiva responsabilidad, podrá proponer la disolución del Congreso, del Senado o de las Cortes Generales, que será decretada por el Rey.</p>
+                        <p>2. La propuesta de disolución no podrá presentarse cuando esté en trámite una moción de censura.</p>
+                        <p>3. No procederá nueva disolución antes de que transcurra un año desde la anterior.</p>
+                    </div>
+
+                    <h3>Estados de Alarma, Excepción y Sitio</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 116</div>
+                        <p>1. Una ley orgánica regulará los estados de alarma, de excepción y de sitio, y las competencias y limitaciones correspondientes.</p>
+                        <p>2. El estado de alarma será declarado por el Gobierno mediante decreto acordado en Consejo de Ministros por un plazo máximo de quince días.</p>
+                        <p>3. El estado de excepción será declarado por el Gobierno mediante decreto acordado en Consejo de Ministros, previa autorización del Congreso de los Diputados.</p>
+                        <p>4. El estado de sitio será declarado por la mayoría absoluta del Congreso de los Diputados, a propuesta exclusiva del Gobierno.</p>
+                    </div>
+                `
+            },
+            "tema8": {
+                title: "Del Poder Judicial",
+                content: `
+                    <h2>Título VI - Del Poder Judicial</h2>
+                    
+                    <h3>Principios Fundamentales</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 117 - Independencia judicial</div>
+                        <p>1. La justicia emana del pueblo y se administra en nombre del Rey por Jueces y Magistrados integrantes del poder judicial, independientes, inamovibles, responsables y sometidos únicamente al imperio de la ley.</p>
+                        <p>3. El ejercicio de la potestad jurisdiccional en todo tipo de procesos, juzgando y haciendo ejecutar lo juzgado, corresponde exclusivamente a los Juzgados y Tribunales determinados por las leyes.</p>
+                        <p>5. El principio de unidad jurisdiccional es la base de la organización y funcionamiento de los Tribunales.</p>
+                        <p>6. Se prohíben los Tribunales de excepción.</p>
+                    </div>
+
+                    <div class="article-item">
+                        <div class="article-number">Artículo 118</div>
+                        <p>Es obligado cumplir las sentencias y demás resoluciones firmes de los Jueces y Tribunales, así como prestar la colaboración requerida por éstos en el curso del proceso y en la ejecución de lo resuelto.</p>
+                    </div>
+
+                    <div class="article-item">
+                        <div class="article-number">Artículo 119 - Justicia gratuita</div>
+                        <p>La justicia será gratuita cuando así lo disponga la ley, y, en todo caso, respecto de quienes acrediten insuficiencia de recursos para litigar.</p>
+                    </div>
+
+                    <h3>Actuaciones Judiciales</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 120</div>
+                        <p>1. Las actuaciones judiciales serán públicas, con las excepciones que prevean las leyes de procedimiento.</p>
+                        <p>2. El procedimiento será predominantemente oral, sobre todo en materia criminal.</p>
+                        <p>3. Las sentencias serán siempre motivadas y se pronunciarán en audiencia pública.</p>
+                    </div>
+
+                    <h3>El Consejo General del Poder Judicial</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 122</div>
+                        <p>1. La ley orgánica del poder judicial determinará la constitución, funcionamiento y gobierno de los Juzgados y Tribunales, así como el estatuto jurídico de los Jueces y Magistrados de carrera.</p>
+                        <p>2. El Consejo General del Poder Judicial es el órgano de gobierno del mismo. La ley orgánica establecerá su estatuto y el régimen de incompatibilidades de sus miembros y sus funciones, en particular en materia de nombramientos, ascensos, inspección y régimen disciplinario.</p>
+                        <p>3. El Consejo General del Poder Judicial estará integrado por el Presidente del Tribunal Supremo, que lo presidirá, y por veinte miembros nombrados por el Rey por un período de cinco años.</p>
+                    </div>
+
+                    <h3>El Tribunal Supremo</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 123</div>
+                        <p>1. El Tribunal Supremo, con jurisdicción en toda España, es el órgano jurisdiccional superior en todos los órdenes, salvo lo dispuesto en materia de garantías constitucionales.</p>
+                        <p>2. El Presidente del Tribunal Supremo será nombrado por el Rey, a propuesta del Consejo General del Poder Judicial.</p>
+                    </div>
+
+                    <h3>El Ministerio Fiscal</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 124</div>
+                        <p>1. El Ministerio Fiscal, sin perjuicio de las funciones encomendadas a otros órganos, tiene por misión promover la acción de la justicia en defensa de la legalidad, de los derechos de los ciudadanos y del interés público tutelado por la ley, de oficio o a petición de los interesados.</p>
+                        <p>2. El Ministerio Fiscal ejerce sus funciones por medio de órganos propios conforme a los principios de unidad de actuación y dependencia jerárquica.</p>
+                    </div>
+                `
+            },
+            "tema9": {
+                title: "Economía y Hacienda",
+                content: `
+                    <h2>Título VII - Economía y Hacienda</h2>
+                    
+                    <div class="article-item">
+                        <div class="article-number">Artículo 128 - Riqueza del país</div>
+                        <p>1. Toda la riqueza del país en sus distintas formas y sea cual fuere su titularidad está subordinada al interés general.</p>
+                        <p>2. Se reconoce la iniciativa pública en la actividad económica. Mediante ley se podrá reservar al sector público recursos o servicios esenciales, especialmente en caso de monopolio.</p>
+                    </div>
+
+                    <h3>Planificación Económica</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 131</div>
+                        <p>1. El Estado, mediante ley, podrá planificar la actividad económica general para atender a las necesidades colectivas, equilibrar y armonizar el desarrollo regional y sectorial y estimular el crecimiento de la renta y de la riqueza y su más justa distribución.</p>
+                    </div>
+
+                    <h3>Los Presupuestos Generales del Estado</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 134</div>
+                        <p>1. Corresponde al Gobierno la elaboración de los Presupuestos Generales del Estado y a las Cortes Generales, su examen, enmienda y aprobación.</p>
+                        <p>2. Los Presupuestos Generales del Estado tendrán carácter anual, incluirán la totalidad de los gastos e ingresos del sector público estatal.</p>
+                        <p>3. El Gobierno deberá presentar ante el Congreso de los Diputados los Presupuestos Generales del Estado al menos tres meses antes de la expiración de los del año anterior.</p>
+                        <p>6. Toda proposición o enmienda que suponga aumento de los créditos o disminución de los ingresos presupuestarios requerirá la conformidad del Gobierno para su tramitación.</p>
+                    </div>
+
+                    <div class="article-item">
+                        <div class="article-number">Artículo 135 - Deuda pública</div>
+                        <p>1. Todas las Administraciones Públicas adecuarán sus actuaciones al principio de estabilidad presupuestaria.</p>
+                        <p>2. El Estado y las Comunidades Autónomas no podrán incurrir en un déficit estructural que supere los márgenes establecidos, en su caso, por la Unión Europea.</p>
+                    </div>
+
+                    <h3>Sistema Tributario</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 133</div>
+                        <p>1. La potestad originaria para establecer los tributos corresponde exclusivamente al Estado, mediante ley.</p>
+                        <p>2. Las Comunidades Autónomas y las Corporaciones locales podrán establecer y exigir tributos, de acuerdo con la Constitución y las leyes.</p>
+                    </div>
+
+                    <h3>El Tribunal de Cuentas</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 136</div>
+                        <p>1. El Tribunal de Cuentas es el supremo órgano fiscalizador de las cuentas y de la gestión económica del Estado, así como del sector público.</p>
+                        <p>2. Dependerá directamente de las Cortes Generales y ejercerá sus funciones por delegación de ellas en el examen y comprobación de la Cuenta General del Estado.</p>
+                        <p>3. Las cuentas del Estado y del sector público estatal se rendirán al Tribunal de Cuentas y serán censuradas por éste.</p>
+                    </div>
+                `
+            },
+            "tema10": {
+                title: "Organización Territorial del Estado",
+                content: `
+                    <h2>Título VIII - De la Organización Territorial del Estado</h2>
+                    
+                    <h3>Capítulo I - Principios generales</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 137</div>
+                        <p>El Estado se organiza territorialmente en municipios, en provincias y en las Comunidades Autónomas que se constituyan. Todas estas entidades gozan de autonomía para la gestión de sus respectivos intereses.</p>
+                    </div>
+
+                    <div class="article-item">
+                        <div class="article-number">Artículo 138</div>
+                        <p>1. El Estado garantiza la realización efectiva del principio de solidaridad consagrado en el artículo 2 de la Constitución, velando por el establecimiento de un equilibrio económico, adecuado y justo entre las diversas partes del territorio español.</p>
+                        <p>2. Las diferencias entre los Estatutos de las distintas Comunidades Autónomas no podrán implicar, en ningún caso, privilegios económicos o sociales.</p>
+                    </div>
+
+                    <h3>Capítulo II - De la Administración Local</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 140 - Los municipios</div>
+                        <p>La Constitución garantiza la autonomía de los municipios. Estos gozarán de personalidad jurídica plena. Su gobierno y administración corresponde a sus respectivos Ayuntamientos, integrados por los Alcaldes y los Concejales. Los Concejales serán elegidos por los vecinos del municipio mediante sufragio universal, igual, libre, directo y secreto. Los Alcaldes serán elegidos por los Concejales o por los vecinos.</p>
+                    </div>
+
+                    <div class="article-item">
+                        <div class="article-number">Artículo 141 - Las provincias</div>
+                        <p>1. La provincia es una entidad local con personalidad jurídica propia, determinada por la agrupación de municipios y división territorial para el cumplimiento de las actividades del Estado.</p>
+                        <p>2. El gobierno y la administración autónoma de las provincias estarán encomendados a Diputaciones u otras Corporaciones de carácter representativo.</p>
+                    </div>
+
+                    <h3>Capítulo III - De las Comunidades Autónomas</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 143 - Acceso a la autonomía</div>
+                        <p>1. En el ejercicio del derecho a la autonomía reconocido en el artículo 2 de la Constitución, las provincias limítrofes con características históricas, culturales y económicas comunes, los territorios insulares y las provincias con entidad regional histórica podrán acceder a su autogobierno y constituirse en Comunidades Autónomas.</p>
+                    </div>
+
+                    <div class="article-item">
+                        <div class="article-number">Artículo 147 - Estatutos de Autonomía</div>
+                        <p>1. Dentro de los términos de la presente Constitución, los Estatutos serán la norma institucional básica de cada Comunidad Autónoma y el Estado los reconocerá y amparará como parte integrante de su ordenamiento jurídico.</p>
+                    </div>
+
+                    <h3>Competencias de las Comunidades Autónomas</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 148 - Competencias asumibles</div>
+                        <p>Las Comunidades Autónomas podrán asumir competencias en las siguientes materias:</p>
+                        <ul>
+                            <li>Organización de sus instituciones de autogobierno</li>
+                            <li>Las alteraciones de los términos municipales</li>
+                            <li>Ordenación del territorio, urbanismo y vivienda</li>
+                            <li>Obras públicas de interés de la Comunidad Autónoma</li>
+                            <li>Los ferrocarriles y carreteras cuyo itinerario se desarrolle íntegramente en el territorio de la Comunidad Autónoma</li>
+                            <li>Puertos de refugio, puertos y aeropuertos deportivos</li>
+                            <li>Agricultura y ganadería</li>
+                            <li>Promoción del desarrollo económico</li>
+                            <li>Turismo</li>
+                            <li>Cultura</li>
+                        </ul>
+                    </div>
+
+                    <div class="article-item">
+                        <div class="article-number">Artículo 149 - Competencias exclusivas del Estado</div>
+                        <p>1. El Estado tiene competencia exclusiva sobre las siguientes materias:</p>
+                        <ul>
+                            <li>Nacionalidad, inmigración, emigración, extranjería y derecho de asilo</li>
+                            <li>Administración de Justicia</li>
+                            <li>Legislación mercantil, penal y penitenciaria</li>
+                            <li>Defensa y Fuerzas Armadas</li>
+                            <li>Hacienda general y Deuda del Estado</li>
+                            <li>Relaciones internacionales</li>
+                            <li>Sistema monetario</li>
+                            <li>Seguridad pública</li>
+                        </ul>
+                    </div>
+                `
+            },
+            "tema11": {
+                title: "Del Tribunal Constitucional",
+                content: `
+                    <h2>Título IX - Del Tribunal Constitucional</h2>
+                    
+                    <div class="article-item">
+                        <div class="article-number">Artículo 159 - Composición</div>
+                        <p>1. El Tribunal Constitucional se compone de 12 miembros nombrados por el Rey; de ellos, cuatro a propuesta del Congreso por mayoría de tres quintos de sus miembros; cuatro a propuesta del Senado, con idéntica mayoría; dos a propuesta del Gobierno, y dos a propuesta del Consejo General del Poder Judicial.</p>
+                        <p>2. Los miembros del Tribunal Constitucional deberán ser nombrados entre Magistrados y Fiscales, Profesores de Universidad, funcionarios públicos y Abogados, todos ellos juristas de reconocida competencia con más de quince años de ejercicio profesional.</p>
+                        <p>3. Los miembros del Tribunal Constitucional serán designados por un período de nueve años y se renovarán por terceras partes cada tres.</p>
+                    </div>
+
+                    <div class="article-item">
+                        <div class="article-number">Artículo 160</div>
+                        <p>El Presidente del Tribunal Constitucional será nombrado entre sus miembros por el Rey, a propuesta del mismo Tribunal en pleno y por un período de tres años.</p>
+                    </div>
+
+                    <h3>Competencias del Tribunal Constitucional</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 161</div>
+                        <p>1. El Tribunal Constitucional tiene jurisdicción en todo el territorio español y es competente para conocer:</p>
+                        <ul>
+                            <li>a) Del recurso de inconstitucionalidad contra leyes y disposiciones normativas con fuerza de ley.</li>
+                            <li>b) Del recurso de amparo por violación de los derechos y libertades referidos en el artículo 53, 2.</li>
+                            <li>c) De los conflictos de competencia entre el Estado y las Comunidades Autónomas o de los de éstas entre sí.</li>
+                            <li>d) De las demás materias que le atribuyan la Constitución o las leyes orgánicas.</li>
+                        </ul>
+                    </div>
+
+                    <h3>Recurso de Inconstitucionalidad</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 162</div>
+                        <p>1. Están legitimados:</p>
+                        <ul>
+                            <li>a) Para interponer el recurso de inconstitucionalidad, el Presidente del Gobierno, el Defensor del Pueblo, 50 Diputados, 50 Senadores, los órganos colegiados ejecutivos de las Comunidades Autónomas y, en su caso, las Asambleas de las mismas.</li>
+                            <li>b) Para interponer el recurso de amparo, toda persona natural o jurídica que invoque un interés legítimo, así como el Defensor del Pueblo y el Ministerio Fiscal.</li>
+                        </ul>
+                    </div>
+
+                    <div class="article-item">
+                        <div class="article-number">Artículo 163</div>
+                        <p>Cuando un órgano judicial considere, en algún proceso, que una norma con rango de ley, aplicable al caso, de cuya validez dependa el fallo, pueda ser contraria a la Constitución, planteará la cuestión ante el Tribunal Constitucional.</p>
+                    </div>
+
+                    <div class="article-item">
+                        <div class="article-number">Artículo 164</div>
+                        <p>1. Las sentencias del Tribunal Constitucional se publicarán en el boletín oficial del Estado con los votos particulares, si los hubiere. Tienen el valor de cosa juzgada a partir del día siguiente de su publicación y no cabe recurso alguno contra ellas.</p>
+                    </div>
+                `
+            },
+            "tema12": {
+                title: "De la Reforma Constitucional",
+                content: `
+                    <h2>Título X - De la Reforma Constitucional</h2>
+                    
+                    <h3>Procedimiento Ordinario</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 166</div>
+                        <p>La iniciativa de reforma constitucional se ejercerá en los términos previstos en los apartados 1 y 2 del artículo 87.</p>
+                    </div>
+
+                    <div class="article-item">
+                        <div class="article-number">Artículo 167 - Reforma ordinaria</div>
+                        <p>1. Los proyectos de reforma constitucional deberán ser aprobados por una mayoría de tres quintos de cada una de las Cámaras. Si no hubiera acuerdo entre ambas, se intentará obtenerlo mediante la creación de una Comisión de composición paritaria de Diputados y Senadores, que presentará un texto que será votado por el Congreso y el Senado.</p>
+                        <p>2. De no lograrse la aprobación mediante el procedimiento del apartado anterior, y siempre que el texto hubiere obtenido el voto favorable de la mayoría absoluta del Senado, el Congreso, por mayoría de dos tercios, podrá aprobar la reforma.</p>
+                        <p>3. Aprobada la reforma por las Cortes Generales, será sometida a referéndum para su ratificación cuando así lo soliciten, dentro de los quince días siguientes a su aprobación, una décima parte de los miembros de cualquiera de las Cámaras.</p>
+                    </div>
+
+                    <h3>Procedimiento Agravado</h3>
+                    <div class="article-item">
+                        <div class="article-number">Artículo 168 - Reforma agravada</div>
+                        <p>1. Cuando se propusiere la revisión total de la Constitución o una parcial que afecte al Título preliminar, al Capítulo segundo, Sección primera del Título I, o al Título II, se procederá a la aprobación del principio por mayoría de dos tercios de cada Cámara, y a la disolución inmediata de las Cortes.</p>
+                        <p>2. Las Cámaras elegidas deberán ratificar la decisión y proceder al estudio del nuevo texto constitucional, que deberá ser aprobado por mayoría de dos tercios de ambas Cámaras.</p>
+                        <p>3. Aprobada la reforma por las Cortes Generales, será sometida a referéndum para su ratificación.</p>
+                    </div>
+
+                    <div class="article-item">
+                        <div class="article-number">Artículo 169 - Límites temporales</div>
+                        <p>No podrá iniciarse la reforma constitucional en tiempo de guerra o de vigencia de alguno de los estados previstos en el artículo 116.</p>
+                    </div>
+
+                    <h3>Disposiciones Adicionales y Transitorias</h3>
+                    <div class="article-item">
+                        <div class="article-number">Disposición Derogatoria</div>
+                        <p>1. Queda derogada la Ley 1/1977, de 4 de enero, para la Reforma Política, así como, en tanto en cuanto no estuvieran ya derogadas por la anteriormente mencionada Ley, la de Principios del Movimiento Nacional, de 17 de mayo de 1958; el Fuero de los Españoles, de 17 de julio de 1945; el del Trabajo, de 9 de marzo de 1938; la Ley Constitutiva de las Cortes, de 17 de julio de 1942; la Ley de Sucesión en la Jefatura del Estado, de 26 de julio de 1947, todas ellas modificadas por la Ley Orgánica del Estado, de 10 de enero de 1967, y en los mismos términos esta última y la de Referéndum Nacional de 22 de octubre de 1945.</p>
+                    </div>
+
+                    <div class="article-item">
+                        <div class="article-number">Disposición Final</div>
+                        <p>Esta Constitución entrará en vigor el mismo día de la publicación de su texto oficial en el Boletín Oficial del Estado. Se publicará también en las demás lenguas de España.</p>
+                    </div>
+                `
+            }
+        };
+
+        // Estado de la aplicación
+        let currentTema = null;
+        let fontSize = 100;
+        let visitedTemas = new Set(JSON.parse(localStorage.getItem('visitedTemas') || '[]'));
+
+        // Inicializar la aplicación
+        function init() {
+            renderTemasList();
+            updateStats();
+            setupEventListeners();
+        }
+
+        // Renderizar lista de temas
+        function renderTemasList() {
+            const temasList = document.getElementById('temasList');
+            temasList.innerHTML = '';
+
+            Object.keys(temasData).forEach((temaId, index) => {
+                const tema = temasData[temaId];
+                const temaItem = document.createElement('div');
+                temaItem.className = 'tema-item';
+                temaItem.dataset.temaId = temaId;
+                
+                if (visitedTemas.has(temaId)) {
+                    temaItem.style.opacity = '0.7';
+                }
+
+                temaItem.innerHTML = `
+                    <div class="tema-number">Tema ${index + 1}</div>
+                    <div class="tema-title">${tema.title}</div>
+                    ${visitedTemas.has(temaId) ? '<div style="color: #10b981; font-size: 0.8rem; margin-top: 5px;">✓ Visto</div>' : ''}
+                `;
+
+                temaItem.addEventListener('click', () => loadTema(temaId));
+                temasList.appendChild(temaItem);
+            });
+        }
+
+        // Cargar tema
+        function loadTema(temaId) {
+            currentTema = temaId;
+            const tema = temasData[temaId];
+
+            // Actualizar UI
+            document.querySelectorAll('.tema-item').forEach(item => {
+                item.classList.remove('active');
+                if (item.dataset.temaId === temaId) {
+                    item.classList.add('active');
+                }
+            });
+
+            document.getElementById('contentTitle').textContent = tema.title;
+            document.getElementById('contentBody').innerHTML = tema.content;
+            document.getElementById('exportPdfBtn').style.display = 'block';
+            document.getElementById('markAsReadBtn').style.display = 'block';
+            document.getElementById('navigationButtons').style.display = 'flex';
+
+            // Marcar como visto automáticamente
+            if (!visitedTemas.has(temaId)) {
+                visitedTemas.add(temaId);
+                localStorage.setItem('visitedTemas', JSON.stringify([...visitedTemas]));
+                updateStats();
+                renderTemasList();
+            }
+
+            // Scroll to top
+            document.querySelector('.content').scrollTop = 0;
+        }
+
+        // Actualizar estadísticas
+        function updateStats() {
+            const totalTemas = Object.keys(temasData).length;
+            const temasVistos = visitedTemas.size;
+            const porcentaje = Math.round((temasVistos / totalTemas) * 100);
+
+            document.getElementById('totalTemas').textContent = totalTemas;
+            document.getElementById('temasVistos').textContent = temasVistos;
+            document.getElementById('porcentaje').textContent = porcentaje + '%';
+            document.getElementById('progressFill').style.width = porcentaje + '%';
+        }
+
+        // Exportar tema a PDF
+        function exportToPDF() {
+            if (!currentTema) return;
+
+            const tema = temasData[currentTema];
+            const element = document.getElementById('contentBody');
+            
+            const opt = {
+                margin: [15, 15, 15, 15],
+                filename: `Tema_${currentTema}_${tema.title.replace(/\s+/g, '_')}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+            };
+
+            // Mostrar notificación
+            const notification = document.getElementById('exportNotification');
+            notification.style.display = 'block';
+            
+            html2pdf().set(opt).from(element).save().then(() => {
+                setTimeout(() => {
+                    notification.style.display = 'none';
+                }, 3000);
+            });
+        }
+
+        // Exportar todos los temas
+        async function exportAllToPDF() {
+            if (!confirm('¿Deseas exportar todos los temas a PDF? Esto puede tardar varios minutos.')) {
+                return;
+            }
+
+            const notification = document.getElementById('exportNotification');
+            notification.textContent = 'Exportando todos los temas...';
+            notification.style.display = 'block';
+
+            for (const [temaId, tema] of Object.entries(temasData)) {
+                loadTema(temaId);
+                await new Promise(resolve => setTimeout(resolve, 500));
+                
+                const element = document.getElementById('contentBody');
+                const opt = {
+                    margin: [15, 15, 15, 15],
+                    filename: `Tema_${temaId}_${tema.title.replace(/\s+/g, '_')}.pdf`,
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: { scale: 2 },
+                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+                };
+                
+                await html2pdf().set(opt).from(element).save();
+                await new Promise(resolve => setTimeout(resolve, 1000));
+            }
+
+            notification.textContent = '✓ Todos los PDFs exportados correctamente';
+            setTimeout(() => {
+                notification.style.display = 'none';
+                notification.textContent = '✓ PDF exportado correctamente';
+            }, 3000);
+        }
+
+        // Búsqueda
+        function setupSearch() {
+            const searchBox = document.getElementById('searchBox');
+            searchBox.addEventListener('input', (e) => {
+                const searchTerm = e.target.value.toLowerCase();
+                document.querySelectorAll('.tema-item').forEach(item => {
+                    const text = item.textContent.toLowerCase();
+                    item.style.display = text.includes(searchTerm) ? 'block' : 'none';
+                });
+            });
+        }
+
+        // Control de tamaño de fuente
+        function setupFontSizeControl() {
+            const contentBody = document.getElementById('contentBody');
+            const fontSizeDisplay = document.getElementById('fontSizeDisplay');
+
+            document.getElementById('increaseFont').addEventListener('click', () => {
+                if (fontSize < 150) {
+                    fontSize += 10;
+                    contentBody.style.fontSize = fontSize + '%';
+                    fontSizeDisplay.textContent = fontSize + '%';
+                }
+            });
+
+            document.getElementById('decreaseFont').addEventListener('click', () => {
+                if (fontSize > 70) {
+                    fontSize -= 10;
+                    contentBody.style.fontSize = fontSize + '%';
+                    fontSizeDisplay.textContent = fontSize + '%';
+                }
+            });
+
+            document.getElementById('resetFont').addEventListener('click', () => {
+                fontSize = 100;
+                contentBody.style.fontSize = '100%';
+                fontSizeDisplay.textContent = '100%';
+            });
+        }
+
+        // Navegación entre temas
+        function setupNavigation() {
+            document.getElementById('prevBtn').addEventListener('click', () => {
+                if (!currentTema) return;
+                const temas = Object.keys(temasData);
+                const currentIndex = temas.indexOf(currentTema);
+                if (currentIndex > 0) {
+                    loadTema(temas[currentIndex - 1]);
+                }
+            });
+
+            document.getElementById('nextBtn').addEventListener('click', () => {
+                if (!currentTema) return;
+                const temas = Object.keys(temasData);
+                const currentIndex = temas.indexOf(currentTema);
+                if (currentIndex < temas.length - 1) {
+                    loadTema(temas[currentIndex + 1]);
+                }
+            });
+        }
+
+        // Configurar event listeners
+        function setupEventListeners() {
+            document.getElementById('exportPdfBtn').addEventListener('click', exportToPDF);
+            document.getElementById('exportAllBtn').addEventListener('click', exportAllToPDF);
+            document.getElementById('markAsReadBtn').addEventListener('click', () => {
+                if (currentTema) {
+                    visitedTemas.add(currentTema);
+                    localStorage.setItem('visitedTemas', JSON.stringify([...visitedTemas]));
+                    updateStats();
+                    renderTemasList();
+                    alert('✓ Tema marcado como visto');
+                }
+            });
+
+            setupSearch();
+            setupFontSizeControl();
+            setupNavigation();
+
+            // Atajos de teclado
+            document.addEventListener('keydown', (e) => {
+                if (e.ctrlKey && e.key === 'p') {
+                    e.preventDefault();
+                    exportToPDF();
+                }
+                if (e.key === 'ArrowLeft') {
+                    document.getElementById('prevBtn').click();
+                }
+                if (e.key === 'ArrowRight') {
+                    document.getElementById('nextBtn').click();
+                }
+            });
+        }
+
+        // Iniciar aplicación cuando el DOM esté listo
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
